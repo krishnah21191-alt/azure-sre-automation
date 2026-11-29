@@ -1,4 +1,4 @@
-name: Automated Server Health Check
+name: Automated Server & Container Health Check
 
 on:
   push:
@@ -16,3 +16,18 @@ jobs:
         run: |
           chmod +x disk-alert.sh
           ./disk-alert.sh
+
+  build-and-test-container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      - name: Build Custom SRE Docker Image
+        run: docker build -t sre-status-page:v1 .
+
+      - name: Smoke Test Container Endpoint
+        run: |
+          docker run -d --name ci-test -p 8080:80 sre-status-page:v1
+          sleep 2
+          curl -f http://localhost:8080 | grep "HEALTHY"
